@@ -1,0 +1,1681 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+
+body {
+
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Arial,
+        sans-serif;
+
+    background: #f5f7fa;
+
+    color: #182230;
+}
+
+
+button,
+input,
+select {
+
+    font-family: inherit;
+
+}
+
+
+button {
+
+    cursor: pointer;
+
+}
+
+
+/* =========================================================
+   APP
+   ========================================================= */
+
+.app {
+
+    min-height: 100vh;
+
+    display: flex;
+
+}
+
+
+/* =========================================================
+   SIDEBAR
+   ========================================================= */
+
+.sidebar {
+
+    width: 235px;
+
+    background: #101722;
+
+    color: white;
+
+    position: fixed;
+
+    left: 0;
+    top: 0;
+    bottom: 0;
+
+    padding: 25px 15px;
+
+    display: flex;
+
+    flex-direction: column;
+
+}
+
+
+.brand {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 11px;
+
+    padding: 0 10px 35px;
+
+}
+
+
+.brand-icon {
+
+    width: 38px;
+    height: 38px;
+
+    border-radius: 10px;
+
+    background: #2f6fed;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    font-size: 20px;
+
+}
+
+
+.brand h1 {
+
+    font-size: 17px;
+
+    letter-spacing: -0.3px;
+
+}
+
+
+.brand span {
+
+    display: block;
+
+    color: #8995a6;
+
+    font-size: 10px;
+
+    margin-top: 2px;
+
+}
+
+
+nav {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 5px;
+
+}
+
+
+.nav-item {
+
+    width: 100%;
+
+    border: none;
+
+    background: transparent;
+
+    color: #aab4c3;
+
+    text-align: left;
+
+    padding: 12px 14px;
+
+    border-radius: 8px;
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 12px;
+
+    font-size: 13px;
+
+}
+
+
+.nav-item:hover {
+
+    background: #1a2432;
+
+    color: white;
+
+}
+
+
+.nav-item.active {
+
+    background: #1e2d43;
+
+    color: white;
+
+}
+
+
+.sidebar-bottom {
+
+    margin-top: auto;
+
+}
+
+
+.model-status {
+
+    background: #182332;
+
+    border-radius: 9px;
+
+    padding: 12px;
+
+    display: flex;
+
+    gap: 9px;
+
+    align-items: center;
+
+}
+
+
+.model-status strong {
+
+    display: block;
+
+    font-size: 11px;
+
+}
+
+
+.model-status small {
+
+    display: block;
+
+    color: #7e8c9e;
+
+    font-size: 9px;
+
+    margin-top: 3px;
+
+}
+
+
+.online-dot {
+
+    width: 7px;
+    height: 7px;
+
+    border-radius: 50%;
+
+    background: #28c76f;
+
+    flex-shrink: 0;
+
+}
+
+
+/* =========================================================
+   CONTENT
+   ========================================================= */
+
+.content {
+
+    margin-left: 235px;
+
+    width: calc(100% - 235px);
+
+    min-height: 100vh;
+
+    padding: 0 38px 50px;
+
+}
+
+
+.topbar {
+
+    height: 92px;
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    border-bottom: 1px solid #e5e9ee;
+
+}
+
+
+.breadcrumb {
+
+    font-size: 11px;
+
+    color: #8792a2;
+
+    margin-bottom: 5px;
+
+}
+
+
+.topbar h2 {
+
+    font-size: 23px;
+
+    letter-spacing: -0.5px;
+
+}
+
+
+.top-actions {
+
+    display: flex;
+
+    gap: 9px;
+
+}
+
+
+/* =========================================================
+   BUTTONS
+   ========================================================= */
+
+.primary-btn,
+.secondary-btn {
+
+    border-radius: 7px;
+
+    padding: 10px 15px;
+
+    font-size: 12px;
+
+    font-weight: 600;
+
+}
+
+
+.primary-btn {
+
+    background: #2864d7;
+
+    border: 1px solid #2864d7;
+
+    color: white;
+
+}
+
+
+.primary-btn:hover {
+
+    background: #1f53b8;
+
+}
+
+
+.secondary-btn {
+
+    background: white;
+
+    border: 1px solid #dce1e8;
+
+    color: #344054;
+
+}
+
+
+.secondary-btn:hover {
+
+    background: #f7f8fa;
+
+}
+
+
+/* =========================================================
+   STAT CARDS
+   ========================================================= */
+
+.stats-grid {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(4, 1fr);
+
+    gap: 14px;
+
+    padding: 24px 0;
+
+}
+
+
+.stat-card {
+
+    background: white;
+
+    border: 1px solid #e6e9ee;
+
+    border-radius: 10px;
+
+    padding: 18px;
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 13px;
+
+}
+
+
+.stat-icon {
+
+    width: 38px;
+    height: 38px;
+
+    border-radius: 8px;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    font-weight: 700;
+
+}
+
+
+.stat-icon.blue {
+
+    background: #eaf1ff;
+
+    color: #2864d7;
+
+}
+
+
+.stat-icon.red {
+
+    background: #ffeded;
+
+    color: #e04444;
+
+}
+
+
+.stat-icon.orange {
+
+    background: #fff4df;
+
+    color: #db8b13;
+
+}
+
+
+.stat-icon.green {
+
+    background: #e9f8ef;
+
+    color: #239653;
+
+}
+
+
+.stat-card span {
+
+    display: block;
+
+    color: #8993a3;
+
+    font-size: 11px;
+
+    margin-bottom: 4px;
+
+}
+
+
+.stat-card strong {
+
+    font-size: 22px;
+
+}
+
+
+/* =========================================================
+   TOOLBAR
+   ========================================================= */
+
+.toolbar {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    gap: 12px;
+
+    margin-bottom: 13px;
+
+}
+
+
+.search {
+
+    flex: 1;
+
+    max-width: 500px;
+
+    background: white;
+
+    border: 1px solid #e0e4e9;
+
+    border-radius: 7px;
+
+    height: 39px;
+
+    display: flex;
+
+    align-items: center;
+
+    padding: 0 12px;
+
+    gap: 8px;
+
+}
+
+
+.search span {
+
+    color: #929baa;
+
+}
+
+
+.search input {
+
+    border: none;
+
+    outline: none;
+
+    width: 100%;
+
+    font-size: 12px;
+
+}
+
+
+.toolbar select {
+
+    background: white;
+
+    border: 1px solid #e0e4e9;
+
+    border-radius: 7px;
+
+    padding: 0 12px;
+
+    color: #4d5868;
+
+    font-size: 12px;
+
+}
+
+
+/* =========================================================
+   FLIGHT PANEL
+   ========================================================= */
+
+.flight-panel {
+
+    background: white;
+
+    border: 1px solid #e3e7ec;
+
+    border-radius: 10px;
+
+    overflow: hidden;
+
+}
+
+
+.panel-header {
+
+    padding: 18px 20px;
+
+    border-bottom: 1px solid #edf0f3;
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+}
+
+
+.panel-header h3 {
+
+    font-size: 14px;
+
+    margin-bottom: 4px;
+
+}
+
+
+.panel-header span {
+
+    color: #9099a7;
+
+    font-size: 10px;
+
+}
+
+
+.live-label {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 6px;
+
+    color: #3b4655 !important;
+
+}
+
+
+/* =========================================================
+   EMPTY STATE
+   ========================================================= */
+
+.empty-state {
+
+    text-align: center;
+
+    padding: 70px 20px;
+
+}
+
+
+.empty-icon {
+
+    width: 58px;
+    height: 58px;
+
+    background: #eef3fc;
+
+    color: #2864d7;
+
+    border-radius: 50%;
+
+    margin: auto auto 15px;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    font-size: 23px;
+
+}
+
+
+.empty-state h3 {
+
+    font-size: 16px;
+
+    margin-bottom: 7px;
+
+}
+
+
+.empty-state p {
+
+    color: #8b95a4;
+
+    font-size: 12px;
+
+    margin-bottom: 20px;
+
+}
+
+
+.empty-actions {
+
+    display: flex;
+
+    justify-content: center;
+
+    gap: 8px;
+
+}
+
+
+/* =========================================================
+   FLIGHT ROW
+   ========================================================= */
+
+.flight-row {
+
+    display: grid;
+
+    grid-template-columns:
+        105px
+        1fr
+        130px
+        120px
+        95px;
+
+    align-items: center;
+
+    min-height: 77px;
+
+    padding: 0 20px;
+
+    border-bottom: 1px solid #eef0f3;
+
+    cursor: pointer;
+
+    transition: background 0.15s;
+
+}
+
+
+.flight-row:last-child {
+
+    border-bottom: none;
+
+}
+
+
+.flight-row:hover {
+
+    background: #f8faff;
+
+}
+
+
+.flight-main strong {
+
+    display: block;
+
+    font-size: 13px;
+
+}
+
+
+.flight-main span {
+
+    display: block;
+
+    color: #8a94a3;
+
+    font-size: 10px;
+
+    margin-top: 3px;
+
+}
+
+
+.route {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 10px;
+
+}
+
+
+.airport {
+
+    font-size: 15px;
+
+    font-weight: 700;
+
+}
+
+
+.route-line {
+
+    width: 55px;
+
+    height: 1px;
+
+    background: #b9c1cc;
+
+    position: relative;
+
+}
+
+
+.route-line::after {
+
+    content: "";
+
+    position: absolute;
+
+    right: 0;
+
+    top: -3px;
+
+    width: 6px;
+    height: 6px;
+
+    border-top: 1px solid #8791a0;
+
+    border-right: 1px solid #8791a0;
+
+    transform: rotate(45deg);
+
+}
+
+
+.flight-time {
+
+    color: #6e7887;
+
+    font-size: 11px;
+
+}
+
+
+.risk-number {
+
+    font-size: 15px;
+
+    font-weight: 700;
+
+}
+
+
+.risk-number.low {
+
+    color: #219653;
+
+}
+
+
+.risk-number.medium {
+
+    color: #d28a12;
+
+}
+
+
+.risk-number.high {
+
+    color: #d84242;
+
+}
+
+
+.status-pill {
+
+    display: inline-block;
+
+    padding: 5px 8px;
+
+    border-radius: 20px;
+
+    font-size: 9px;
+
+    font-weight: 700;
+
+}
+
+
+.status-pill.low {
+
+    background: #eaf8ef;
+
+    color: #238c4d;
+
+}
+
+
+.status-pill.medium {
+
+    background: #fff4df;
+
+    color: #b8750d;
+
+}
+
+
+.status-pill.high {
+
+    background: #ffeded;
+
+    color: #c83b3b;
+
+}
+
+
+/* =========================================================
+   SINGLE FLIGHT
+   ========================================================= */
+
+.back-button {
+
+    padding: 22px 0 10px;
+
+}
+
+
+.back-button button {
+
+    border: none;
+
+    background: none;
+
+    color: #5f6b7b;
+
+    font-size: 12px;
+
+}
+
+
+.single-card {
+
+    margin-top: 15px;
+
+    background: white;
+
+    border: 1px solid #e4e8ed;
+
+    border-radius: 10px;
+
+    padding: 28px;
+
+}
+
+
+.section-title {
+
+    margin-bottom: 25px;
+
+}
+
+
+.section-title span {
+
+    color: #7d8796;
+
+    font-size: 11px;
+
+}
+
+
+.section-title h2 {
+
+    font-size: 21px;
+
+    margin-top: 4px;
+
+}
+
+
+.form-grid {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, 1fr);
+
+    gap: 18px;
+
+}
+
+
+.input-group label {
+
+    display: block;
+
+    color: #596474;
+
+    font-size: 11px;
+
+    font-weight: 600;
+
+    margin-bottom: 6px;
+
+}
+
+
+.input-group input,
+.input-group select {
+
+    width: 100%;
+
+    height: 39px;
+
+    border: 1px solid #dce1e7;
+
+    border-radius: 6px;
+
+    padding: 0 10px;
+
+    outline: none;
+
+    font-size: 12px;
+
+}
+
+
+.input-group input:focus,
+.input-group select:focus {
+
+    border-color: #2864d7;
+
+}
+
+
+.predict-btn {
+
+    margin-top: 25px;
+
+    width: 100%;
+
+    height: 44px;
+
+    border: none;
+
+    border-radius: 7px;
+
+    background: #2864d7;
+
+    color: white;
+
+    font-weight: 600;
+
+}
+
+
+/* =========================================================
+   SINGLE RESULT
+   ========================================================= */
+
+.single-result {
+
+    margin-top: 25px;
+
+    border-top: 1px solid #edf0f3;
+
+    padding-top: 25px;
+
+}
+
+
+.result-layout {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+}
+
+
+.result-risk {
+
+    text-align: center;
+
+}
+
+
+.result-risk-number {
+
+    font-size: 43px;
+
+    font-weight: 700;
+
+}
+
+
+.result-risk-label {
+
+    color: #8993a2;
+
+    font-size: 11px;
+
+}
+
+
+.result-details h2 {
+
+    font-size: 24px;
+
+    margin-bottom: 7px;
+
+}
+
+
+.result-details p {
+
+    color: #7e8897;
+
+    font-size: 12px;
+
+}
+
+
+/* =========================================================
+   MODALS
+   ========================================================= */
+
+.modal {
+
+    position: fixed;
+
+    inset: 0;
+
+    background: rgba(10, 18, 28, 0.55);
+
+    display: flex;
+
+    justify-content: center;
+
+    align-items: center;
+
+    z-index: 100;
+
+    padding: 20px;
+
+}
+
+
+.modal-box,
+.detail-box {
+
+    width: 100%;
+
+    max-width: 560px;
+
+    background: white;
+
+    border-radius: 12px;
+
+    padding: 27px;
+
+    position: relative;
+
+}
+
+
+.modal-header {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    margin-bottom: 25px;
+
+}
+
+
+.modal-header span {
+
+    color: #7f8998;
+
+    font-size: 11px;
+
+}
+
+
+.modal-header h2 {
+
+    font-size: 20px;
+
+    margin-top: 4px;
+
+}
+
+
+.close-btn {
+
+    border: none;
+
+    background: #f2f4f7;
+
+    width: 30px;
+    height: 30px;
+
+    border-radius: 50%;
+
+    font-size: 19px;
+
+    color: #647080;
+
+}
+
+
+.drop-zone {
+
+    border: 1.5px dashed #cdd4dd;
+
+    border-radius: 10px;
+
+    padding: 40px 20px;
+
+    text-align: center;
+
+}
+
+
+.upload-icon {
+
+    width: 48px;
+    height: 48px;
+
+    border-radius: 50%;
+
+    background: #edf3ff;
+
+    color: #2864d7;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    margin: auto auto 12px;
+
+    font-size: 20px;
+
+}
+
+
+.drop-zone h3 {
+
+    font-size: 14px;
+
+    margin-bottom: 5px;
+
+}
+
+
+.drop-zone p {
+
+    color: #8b95a4;
+
+    font-size: 11px;
+
+    margin-bottom: 17px;
+
+}
+
+
+.file-button {
+
+    display: inline-block;
+
+    background: #eef3ff;
+
+    color: #2864d7;
+
+    padding: 9px 13px;
+
+    border-radius: 6px;
+
+    font-size: 11px;
+
+    font-weight: 600;
+
+    cursor: pointer;
+
+}
+
+
+.file-button input {
+
+    display: none;
+
+}
+
+
+.selected-file {
+
+    margin-top: 15px;
+
+    padding: 9px;
+
+    background: #f4f7fa;
+
+    border-radius: 6px;
+
+    font-size: 11px;
+
+    color: #4d5868;
+
+}
+
+
+.csv-info {
+
+    margin-top: 17px;
+
+    background: #f7f9fb;
+
+    padding: 12px;
+
+    border-radius: 7px;
+
+}
+
+
+.csv-info strong {
+
+    display: block;
+
+    font-size: 10px;
+
+    margin-bottom: 5px;
+
+}
+
+
+.csv-info p {
+
+    font-size: 9px;
+
+    color: #7e8897;
+
+    line-height: 1.5;
+
+}
+
+
+.upload-submit {
+
+    width: 100%;
+
+    margin-top: 18px;
+
+}
+
+
+.upload-error {
+
+    margin-top: 12px;
+
+    background: #fff0f0;
+
+    color: #c53b3b;
+
+    padding: 10px;
+
+    border-radius: 6px;
+
+    font-size: 11px;
+
+}
+
+
+/* =========================================================
+   DETAIL
+   ========================================================= */
+
+.detail-box {
+
+    max-width: 620px;
+
+}
+
+
+.detail-top {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    padding-bottom: 22px;
+
+    border-bottom: 1px solid #edf0f3;
+
+}
+
+
+.detail-flight {
+
+    font-size: 22px;
+
+    font-weight: 700;
+
+}
+
+
+.detail-airline {
+
+    display: block;
+
+    color: #8993a1;
+
+    font-size: 11px;
+
+    margin-top: 4px;
+
+}
+
+
+.detail-route {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 25px;
+
+    padding: 30px 0;
+
+}
+
+
+.detail-airport {
+
+    text-align: center;
+
+}
+
+
+.detail-airport strong {
+
+    display: block;
+
+    font-size: 28px;
+
+}
+
+
+.detail-airport span {
+
+    display: block;
+
+    color: #8b95a3;
+
+    font-size: 10px;
+
+    margin-top: 5px;
+
+}
+
+
+.detail-arrow {
+
+    color: #8791a0;
+
+    font-size: 24px;
+
+}
+
+
+.detail-risk {
+
+    text-align: center;
+
+    padding: 22px;
+
+    border-radius: 9px;
+
+    background: #f7f9fb;
+
+}
+
+
+.detail-risk-number {
+
+    font-size: 36px;
+
+    font-weight: 700;
+
+}
+
+
+.detail-risk-label {
+
+    color: #8b95a4;
+
+    font-size: 11px;
+
+}
+
+
+.detail-status {
+
+    margin-top: 9px;
+
+    font-size: 14px;
+
+    font-weight: 700;
+
+}
+
+
+.detail-meta {
+
+    display: grid;
+
+    grid-template-columns: repeat(3, 1fr);
+
+    gap: 10px;
+
+    margin-top: 18px;
+
+}
+
+
+.detail-meta div {
+
+    background: #f7f9fb;
+
+    padding: 12px;
+
+    border-radius: 7px;
+
+}
+
+
+.detail-meta span {
+
+    display: block;
+
+    color: #8b95a4;
+
+    font-size: 9px;
+
+    margin-bottom: 5px;
+
+}
+
+
+.detail-meta strong {
+
+    font-size: 12px;
+
+}
+
+
+/* =========================================================
+   UTILITIES
+   ========================================================= */
+
+.hidden {
+
+    display: none !important;
+
+}
+
+
+/* =========================================================
+   MOBILE
+   ========================================================= */
+
+@media (max-width: 900px) {
+
+    .sidebar {
+
+        width: 70px;
+
+    }
+
+    .brand {
+
+        justify-content: center;
+
+        padding: 0 0 30px;
+
+    }
+
+    .brand > div:last-child,
+    .nav-item {
+        font-size: 0;
+    }
+
+    .nav-item span {
+        font-size: 16px;
+    }
+
+    .content {
+
+        margin-left: 70px;
+
+        width: calc(100% - 70px);
+
+        padding: 0 20px 40px;
+
+    }
+
+    .stats-grid {
+
+        grid-template-columns: 1fr 1fr;
+
+    }
+
+    .form-grid {
+
+        grid-template-columns: 1fr 1fr;
+
+    }
+
+}
+
+
+@media (max-width: 650px) {
+
+    .topbar {
+
+        height: auto;
+
+        padding: 20px 0;
+
+        gap: 15px;
+
+        flex-direction: column;
+
+        align-items: flex-start;
+
+    }
+
+    .top-actions {
+
+        width: 100%;
+
+    }
+
+    .top-actions button {
+
+        flex: 1;
+
+    }
+
+    .stats-grid {
+
+        grid-template-columns: 1fr;
+
+    }
+
+    .toolbar {
+
+        flex-direction: column;
+
+    }
+
+    .search {
+
+        max-width: none;
+
+    }
+
+    .flight-row {
+
+        grid-template-columns:
+            85px
+            1fr
+            75px;
+
+        gap: 10px;
+
+        padding: 14px;
+
+    }
+
+    .flight-time {
+
+        display: none;
+
+    }
+
+    .form-grid {
+
+        grid-template-columns: 1fr;
+
+    }
+
+    .result-layout {
+
+        flex-direction: column;
+
+        gap: 25px;
+
+    }
+
+}
