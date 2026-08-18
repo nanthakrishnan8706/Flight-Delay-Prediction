@@ -3,6 +3,7 @@ from catboost import CatBoostClassifier
 import pandas as pd
 import numpy as np
 import os
+import shap
 
 
 app = Flask(__name__)
@@ -15,6 +16,8 @@ app = Flask(__name__)
 MODEL_PATH = "models/catboost_delay_model.cbm"
 
 THRESHOLD = 0.40
+
+MODEL_AUC = 0.6114
 
 
 # ============================================================
@@ -29,7 +32,7 @@ print("✓ CatBoost model loaded")
 
 
 # ============================================================
-# LOAD ANALYTICS
+# LOAD ANALYTICS FILES
 # ============================================================
 
 def load_csv(filename):
@@ -293,7 +296,9 @@ def preprocess_flights(df):
         "SCHEDULED_TIME",
         "DISTANCE",
         "SCHEDULED_ARRIVAL"
+
     ]
+
 
     for col in numeric_columns:
 
@@ -350,10 +355,13 @@ def preprocess_flights(df):
     df["ORIGINAL_ROUTE"] = (
 
         df["ORIGINAL_ORIGIN"]
+
         + "_"
+
         + df["ORIGINAL_DESTINATION"]
 
     )
+
 
     df["ROUTE"] = df["ORIGINAL_ROUTE"]
 
@@ -475,10 +483,583 @@ def preprocess_flights(df):
 
 
 # ============================================================
+# MODEL 2 — ANALYTICAL RISK ENGINE
+# ============================================================
+
+def get_analytics(
+    airline,
+    origin,
+    destination,
+    departure_hour,
+    month
+):
+
+    route = f"{origin}_{destination}"
+
+    result = {}
+
+
+    # --------------------------------------------------------
+    # AIRLINE ANALYTICS
+    # --------------------------------------------------------
+
+    if (
+        not airline_stats.empty
+        and "AIRLINE" in airline_stats.columns
+    ):
+
+        row = airline_stats[
+            airline_stats["AIRLINE"]
+            .astype(str)
+            .str.upper()
+            == str(airline).upper()
+        ]
+
+        if not row.empty:
+
+            r = row.iloc[0]
+
+            result["airline"] = {
+
+                "flights":
+                    int(r["flights"]),
+
+                "delayed":
+                    int(r["delayed"]),
+
+                "delay_rate":
+                    round(
+                        float(r["delay_rate"]) * 100,
+                        2
+                    )
+
+            }
+
+    else:
+
+        result["airline"] = {
+            "status":
+                "Airline identifier unavailable in analytics file"
+        }
+
+
+    # --------------------------------------------------------
+    # ORIGIN AIRPORT
+    # --------------------------------------------------------
+
+    if not origin_airport_stats.empty:
+
+        row = origin_airport_stats[
+
+            origin_airport_stats[
+                "ORIGIN_AIRPORT"
+            ]
+            .astype(str)
+            == str(origin)
+
+        ]
+
+        if not row.empty:
+
+            r = row.iloc[0]
+
+            result["origin_airport"] = {
+
+                "flights":
+                    int(r["flights"]),
+
+                "delayed":
+                    int(r["delayed"]),
+
+                "delay_rate":
+                    round(
+                        float(r["delay_rate"]) * 100,
+                        2
+                    )
+
+            }
+
+
+    # --------------------------------------------------------
+    # DESTINATION AIRPORT
+    # --------------------------------------------------------
+
+    if not destination_airport_stats.empty:
+
+        row = destination_airport_stats[
+
+            destination_airport_stats[
+                "DESTINATION_AIRPORT"
+            ]
+            .astype(str)
+            == str(destination)
+
+        ]
+
+        if not row.empty:
+
+            r = row.iloc[0]
+
+            result["destination_airport"] = {
+
+                "flights":
+                    int(
+                        r[
+                            "DESTINATION_AIRPORT_FLIGHT_COUNT"
+                        ]
+                    ),
+
+                "delay_rate":
+                    round(
+                        float(
+                            r[
+                                "DESTINATION_AIRPORT_DELAY_RATE"
+                            ]
+                        ) * 100,
+                        2
+                    )
+
+            }
+
+
+    # --------------------------------------------------------
+    # ROUTE
+    # --------------------------------------------------------
+
+    if not route_stats.empty:
+
+        row = route_stats[
+
+            route_stats["ROUTE"]
+            .astype(str)
+            == route
+
+        ]
+
+        if not row.empty:
+
+            r = row.iloc[0]
+
+            result["route"] = {
+
+                "flights":
+                    int(
+                        r["ROUTE_FLIGHT_COUNT"]
+                    ),
+
+                "delay_rate":
+                    round(
+                        float(
+                            r["ROUTE_DELAY_RATE"]
+                        ) * 100,
+                        2
+                    )
+
+            }
+
+
+    # --------------------------------------------------------
+    # DEPARTURE HOUR
+    # --------------------------------------------------------
+
+    if not hour_stats.empty:
+
+        row = hour_stats[
+
+            hour_stats["DEPARTURE_HOUR"]
+            == int(departure_hour)
+
+        ]
+
+        if not row.empty:
+
+            r = row.iloc[0]
+
+            result["departure_hour"] = {
+
+                "flights":
+                    int(
+                        r[
+                            "DEPARTURE_HOUR_FLIGHT_COUNT"
+                        ]
+                    ),
+
+                "delay_rate":
+                    round(
+                        float(
+                            r[
+                                "DEPARTURE_HOUR_DELAY_RATE"
+                            ]
+                        ) * 100,
+                        2
+                    )
+
+            }
+
+
+    # --------------------------------------------------------
+    # MONTH
+    # --------------------------------------------------------
+
+    if not month_stats.empty:
+
+        row = month_stats[
+
+            month_stats["MONTH"]
+            == int(month)
+
+        ]
+
+        if not row.empty:
+
+            r = row.iloc[0]
+
+            result["month"] = {
+
+                "flights":
+                    int(
+                        r["MONTH_FLIGHT_COUNT"]
+                    ),
+
+                "delay_rate":
+                    round(
+                        float(
+                            r["MONTH_DELAY_RATE"]
+                        ) * 100,
+                        2
+                    )
+
+            }
+
+
+    # --------------------------------------------------------
+    # AIRPORT + HOUR FLIGHT VOLUME
+    # --------------------------------------------------------
+
+    if not airport_hour_stats.empty:
+
+        row = airport_hour_stats[
+
+            (
+                airport_hour_stats[
+                    "ORIGIN_AIRPORT"
+                ]
+                .astype(str)
+                == str(origin)
+            )
+
+            &
+
+            (
+                airport_hour_stats[
+                    "DEPARTURE_HOUR"
+                ]
+                == int(departure_hour)
+            )
+
+        ]
+
+        if not row.empty:
+
+            r = row.iloc[0]
+
+            result["airport_hour_volume"] = int(
+
+                r[
+                    "AIRPORT_HOUR_FLIGHT_VOLUME"
+                ]
+
+            )
+
+
+    return result
+
+
+# ============================================================
+# MODEL 2 — ANALYTICAL RISK SCORE
+# ============================================================
+
+def calculate_analytical_risk(analytics):
+
+    rates = []
+
+
+    for key in [
+
+        "airline",
+        "origin_airport",
+        "destination_airport",
+        "route",
+        "departure_hour",
+        "month"
+
+    ]:
+
+        if key not in analytics:
+
+            continue
+
+
+        data = analytics[key]
+
+
+        if (
+            isinstance(data, dict)
+            and "delay_rate" in data
+        ):
+
+            rates.append(
+                float(
+                    data["delay_rate"]
+                )
+            )
+
+
+    if not rates:
+
+        return {
+
+            "score": None,
+
+            "level": "Unknown",
+
+            "message":
+                "Insufficient historical data"
+
+        }
+
+
+    average_rate = (
+
+        sum(rates)
+        / len(rates)
+
+    )
+
+
+    if average_rate < 15:
+
+        level = "Low"
+
+    elif average_rate < 25:
+
+        level = "Medium"
+
+    else:
+
+        level = "High"
+
+
+    return {
+
+        "score":
+            round(
+                average_rate,
+                2
+            ),
+
+        "level":
+            level,
+
+        "message":
+            "Based on historical operational delay rates"
+
+    }
+
+
+# ============================================================
+# SHAP — EXPLAINABLE AI
+# ============================================================
+
+try:
+
+    shap_explainer = shap.TreeExplainer(
+        model
+    )
+
+    SHAP_AVAILABLE = True
+
+    print("✓ SHAP explainer initialized")
+
+except Exception as e:
+
+    shap_explainer = None
+
+    SHAP_AVAILABLE = False
+
+    print(
+        "⚠ SHAP initialization failed:",
+        str(e)
+    )
+
+
+def generate_shap_explanation(
+    model_df
+):
+
+    if not SHAP_AVAILABLE:
+
+        return {
+
+            "available": False,
+
+            "message":
+                "SHAP is not available"
+
+        }
+
+
+    try:
+
+        shap_values = (
+
+            shap_explainer.shap_values(
+                model_df
+            )
+
+        )
+
+
+        # ----------------------------------------------------
+        # Handle different SHAP output formats
+        # ----------------------------------------------------
+
+        if isinstance(
+            shap_values,
+            list
+        ):
+
+            values = np.asarray(
+                shap_values[-1]
+            )[0]
+
+        else:
+
+            values = np.asarray(
+                shap_values
+            )
+
+
+            if values.ndim == 3:
+
+                values = values[0, :, -1]
+
+            elif values.ndim == 2:
+
+                values = values[0]
+
+
+        # ----------------------------------------------------
+        # Protect against extra SHAP base-value column
+        # ----------------------------------------------------
+
+        if len(values) > len(FEATURE_COLUMNS):
+
+            values = values[
+                :len(FEATURE_COLUMNS)
+            ]
+
+
+        # ----------------------------------------------------
+        # Build feature explanation
+        # ----------------------------------------------------
+
+        explanations = []
+
+
+        for feature, value in zip(
+            FEATURE_COLUMNS,
+            values
+        ):
+
+            value = float(value)
+
+
+            if value > 0:
+
+                direction = "Increases delay risk"
+
+            elif value < 0:
+
+                direction = "Decreases delay risk"
+
+            else:
+
+                direction = "Neutral"
+
+
+            explanations.append({
+
+                "feature":
+                    feature,
+
+                "shap_value":
+                    round(
+                        value,
+                        6
+                    ),
+
+                "impact":
+                    round(
+                        abs(value),
+                        6
+                    ),
+
+                "direction":
+                    direction
+
+            })
+
+
+        # ----------------------------------------------------
+        # Sort by absolute impact
+        # ----------------------------------------------------
+
+        explanations.sort(
+
+            key=lambda x:
+                x["impact"],
+
+            reverse=True
+
+        )
+
+
+        return {
+
+            "available":
+                True,
+
+            "top_features":
+                explanations[:10],
+
+            "all_features":
+                explanations
+
+        }
+
+
+    except Exception as e:
+
+        return {
+
+            "available":
+                False,
+
+            "message":
+                str(e)
+
+        }
+
+
+# ============================================================
 # CREATE PREDICTIONS
 # ============================================================
 
-def generate_predictions(original_df, model_df):
+def generate_predictions(
+    original_df,
+    model_df
+):
 
     probabilities = (
 
@@ -633,6 +1214,96 @@ def generate_predictions(original_df, model_df):
                     ].iloc[i]
                 ),
 
+            # ----------------------------------------------------
+            # RAW INPUT FIELDS
+            # Keep these in the batch response so the frontend
+            # can send a complete flight back to /api/predict.
+            # This is required for Model 2 + SHAP.
+            # ----------------------------------------------------
+            "YEAR":
+                int(
+                    original_df[
+                        "YEAR"
+                    ].iloc[i]
+                ),
+
+            "MONTH":
+                int(
+                    original_df[
+                        "MONTH"
+                    ].iloc[i]
+                ),
+
+            "DAY":
+                int(
+                    original_df[
+                        "DAY"
+                    ].iloc[i]
+                ),
+
+            "DAY_OF_WEEK":
+                int(
+                    original_df[
+                        "DAY_OF_WEEK"
+                    ].iloc[i]
+                ),
+
+            "AIRLINE":
+                str(
+                    original_df[
+                        "ORIGINAL_AIRLINE"
+                    ].iloc[i]
+                ),
+
+            "FLIGHT_NUMBER":
+                int(
+                    original_df[
+                        "FLIGHT_NUMBER"
+                    ].iloc[i]
+                ),
+
+            "ORIGIN_AIRPORT":
+                str(
+                    original_df[
+                        "ORIGINAL_ORIGIN"
+                    ].iloc[i]
+                ),
+
+            "DESTINATION_AIRPORT":
+                str(
+                    original_df[
+                        "ORIGINAL_DESTINATION"
+                    ].iloc[i]
+                ),
+
+            "SCHEDULED_DEPARTURE":
+                int(
+                    original_df[
+                        "SCHEDULED_DEPARTURE"
+                    ].iloc[i]
+                ),
+
+            "SCHEDULED_TIME":
+                int(
+                    original_df[
+                        "SCHEDULED_TIME"
+                    ].iloc[i]
+                ),
+
+            "DISTANCE":
+                int(
+                    original_df[
+                        "DISTANCE"
+                    ].iloc[i]
+                ),
+
+            "SCHEDULED_ARRIVAL":
+                int(
+                    original_df[
+                        "SCHEDULED_ARRIVAL"
+                    ].iloc[i]
+                ),
+
             "delay_probability":
                 round(
                     probability * 100,
@@ -675,7 +1346,7 @@ def home():
 
 
 # ============================================================
-# HEALTH
+# HEALTH CHECK
 # ============================================================
 
 @app.route("/api/health")
@@ -693,7 +1364,16 @@ def health():
             "CatBoost",
 
         "model_auc":
-            0.6114
+            MODEL_AUC,
+
+        "model_2":
+            "Historical Analytical Risk Engine",
+
+        "explainable_ai":
+            "SHAP",
+
+        "shap_available":
+            SHAP_AVAILABLE
 
     })
 
@@ -711,6 +1391,7 @@ def predict():
     try:
 
         data = request.get_json()
+
 
         if not data:
 
@@ -750,6 +1431,10 @@ def predict():
             }), 400
 
 
+        # ----------------------------------------------------
+        # MODEL 1 — CATBOOST
+        # ----------------------------------------------------
+
         results = generate_predictions(
             original_df,
             model_df
@@ -759,25 +1444,124 @@ def predict():
         result = results[0]
 
 
+        # ----------------------------------------------------
+        # MODEL 2 — ANALYTICS
+        # ----------------------------------------------------
+
+        analytics = get_analytics(
+
+            airline=
+                result["airline"],
+
+            origin=
+                result["origin"],
+
+            destination=
+                result["destination"],
+
+            departure_hour=
+                result["departure_hour"],
+
+            month=
+                result["month"]
+
+        )
+
+
+        analytical_risk = (
+            calculate_analytical_risk(
+                analytics
+            )
+        )
+
+
+        # ----------------------------------------------------
+        # SHAP EXPLANATION
+        # ----------------------------------------------------
+
+        shap_explanation = (
+            generate_shap_explanation(
+                model_df
+            )
+        )
+
+
+        # ----------------------------------------------------
+        # FINAL RESPONSE
+        # ----------------------------------------------------
+
         return jsonify({
 
             "status":
                 "success",
 
-            "prediction":
-                result["prediction"],
 
-            "prediction_label":
-                result["prediction_label"],
+            # ================================================
+            # MODEL 1
+            # ================================================
 
-            "delay_probability":
-                result["delay_probability"],
+            "model_1": {
 
-            "risk_level":
-                result["risk_level"],
+                "name":
+                    "CatBoost",
 
-            "threshold":
-                result["threshold"],
+                "prediction":
+                    result["prediction"],
+
+                "prediction_label":
+                    result["prediction_label"],
+
+                "delay_probability":
+                    result["delay_probability"],
+
+                "risk_level":
+                    result["risk_level"],
+
+                "threshold":
+                    result["threshold"],
+
+                "roc_auc":
+                    MODEL_AUC
+
+            },
+
+
+            # ================================================
+            # MODEL 2
+            # ================================================
+
+            "model_2": {
+
+                "name":
+                    "Historical Analytical Risk Engine",
+
+                "analytical_risk":
+                    analytical_risk,
+
+                "analytics":
+                    analytics
+
+            },
+
+
+            # ================================================
+            # EXPLAINABLE AI
+            # ================================================
+
+            "explainable_ai": {
+
+                "method":
+                    "SHAP",
+
+                "explanation":
+                    shap_explanation
+
+            },
+
+
+            # ================================================
+            # FLIGHT DETAILS
+            # ================================================
 
             "flight_details": {
 
@@ -799,8 +1583,20 @@ def predict():
                 "departure_hour":
                     result["departure_hour"],
 
+                "scheduled_departure":
+                    result["scheduled_departure"],
+
+                "scheduled_arrival":
+                    result["scheduled_arrival"],
+
                 "time_of_day":
-                    result["time_of_day"]
+                    result["time_of_day"],
+
+                "month":
+                    result["month"],
+
+                "day":
+                    result["day"]
 
             }
 
@@ -814,6 +1610,390 @@ def predict():
             str(e)
         )
 
+
+        return jsonify({
+
+            "status":
+                "error",
+
+            "message":
+                str(e)
+
+        }), 400
+
+
+# ============================================================
+# SHAP EXPLANATION ENDPOINT
+# ============================================================
+
+@app.route(
+    "/api/explain",
+    methods=["POST"]
+)
+def explain():
+
+    try:
+
+        data = request.get_json()
+
+
+        if not data:
+
+            return jsonify({
+
+                "status":
+                    "error",
+
+                "message":
+                    "No JSON data received"
+
+            }), 400
+
+
+        input_df = pd.DataFrame(
+            [data]
+        )
+
+
+        original_df, model_df = (
+            preprocess_flights(
+                input_df
+            )
+        )
+
+
+        if len(model_df) == 0:
+
+            return jsonify({
+
+                "status":
+                    "error",
+
+                "message":
+                    "Invalid flight data"
+
+            }), 400
+
+
+        probabilities = (
+
+            model.predict_proba(
+                model_df
+            )[:, 1]
+
+        )
+
+
+        probability = float(
+            probabilities[0]
+        )
+
+
+        prediction = int(
+
+            probability >= THRESHOLD
+
+        )
+
+
+        explanation = (
+            generate_shap_explanation(
+                model_df
+            )
+        )
+
+
+        return jsonify({
+
+            "status":
+                "success",
+
+            "prediction":
+                prediction,
+
+            "prediction_label":
+
+                "Delayed"
+
+                if prediction == 1
+
+                else "On Time",
+
+            "delay_probability":
+                round(
+                    probability * 100,
+                    2
+                ),
+
+            "threshold":
+                THRESHOLD,
+
+            "method":
+                "SHAP",
+
+            "explanation":
+                explanation
+
+        })
+
+
+    except Exception as e:
+
+        print(
+            "SHAP error:",
+            str(e)
+        )
+
+
+        return jsonify({
+
+            "status":
+                "error",
+
+            "message":
+                str(e)
+
+        }), 400
+
+
+# ============================================================
+# ANALYTICS — DELAY CAUSES
+# ============================================================
+
+@app.route(
+    "/api/analytics/causes"
+)
+def delay_causes():
+
+    try:
+
+        if cause_stats.empty:
+
+            return jsonify({
+
+                "status":
+                    "error",
+
+                "message":
+                    "Cause analytics unavailable"
+
+            }), 404
+
+
+        return jsonify({
+
+            "status":
+                "success",
+
+            "data":
+                cause_stats.to_dict(
+                    orient="records"
+                )
+
+        })
+
+
+    except Exception as e:
+
+        return jsonify({
+
+            "status":
+                "error",
+
+            "message":
+                str(e)
+
+        }), 400
+
+
+# ============================================================
+# ANALYTICS — AIRLINES
+# ============================================================
+
+@app.route(
+    "/api/analytics/airlines"
+)
+def airline_analytics():
+
+    try:
+
+        if airline_stats.empty:
+
+            return jsonify({
+
+                "status":
+                    "error",
+
+                "message":
+                    "Airline analytics unavailable"
+
+            }), 404
+
+
+        return jsonify({
+
+            "status":
+                "success",
+
+            "data":
+                airline_stats.to_dict(
+                    orient="records"
+                )
+
+        })
+
+
+    except Exception as e:
+
+        return jsonify({
+
+            "status":
+                "error",
+
+            "message":
+                str(e)
+
+        }), 400
+
+
+# ============================================================
+# ANALYTICS — MONTH
+# ============================================================
+
+@app.route(
+    "/api/analytics/monthly"
+)
+def monthly_analytics():
+
+    try:
+
+        if month_stats.empty:
+
+            return jsonify({
+
+                "status":
+                    "error",
+
+                "message":
+                    "Monthly analytics unavailable"
+
+            }), 404
+
+
+        return jsonify({
+
+            "status":
+                "success",
+
+            "data":
+                month_stats.to_dict(
+                    orient="records"
+                )
+
+        })
+
+
+    except Exception as e:
+
+        return jsonify({
+
+            "status":
+                "error",
+
+            "message":
+                str(e)
+
+        }), 400
+
+
+# ============================================================
+# ANALYTICS — DEPARTURE HOUR
+# ============================================================
+
+@app.route(
+    "/api/analytics/hours"
+)
+def hour_analytics():
+
+    try:
+
+        if hour_stats.empty:
+
+            return jsonify({
+
+                "status":
+                    "error",
+
+                "message":
+                    "Hour analytics unavailable"
+
+            }), 404
+
+
+        return jsonify({
+
+            "status":
+                "success",
+
+            "data":
+                hour_stats.to_dict(
+                    orient="records"
+                )
+
+        })
+
+
+    except Exception as e:
+
+        return jsonify({
+
+            "status":
+                "error",
+
+            "message":
+                str(e)
+
+        }), 400
+
+
+# ============================================================
+# ANALYTICS — ROUTES
+# ============================================================
+
+@app.route(
+    "/api/analytics/routes"
+)
+def route_analytics():
+
+    try:
+
+        if route_stats.empty:
+
+            return jsonify({
+
+                "status":
+                    "error",
+
+                "message":
+                    "Route analytics unavailable"
+
+            }), 404
+
+
+        return jsonify({
+
+            "status":
+                "success",
+
+            "data":
+                route_stats.to_dict(
+                    orient="records"
+                )
+
+        })
+
+
+    except Exception as e:
 
         return jsonify({
 

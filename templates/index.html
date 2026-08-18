@@ -1,847 +1,708 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FlightGuard AI</title>
 
-    <link
-        rel="stylesheet"
-        href="{{ url_for('static', filename='css/style.css') }}"
-    >
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
 
+    <style>
+        /* =========================================================
+           FRONTEND-SAFE RESULT STYLES
+           These styles are intentionally scoped to the new result UI.
+           ========================================================= */
+
+        .fg-results {
+            margin-top: 24px;
+        }
+
+        .fg-result-hero {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 24px;
+            align-items: center;
+            padding: 24px;
+            border: 1px solid #e3e8ef;
+            border-radius: 18px;
+            background: #ffffff;
+            box-shadow: 0 8px 30px rgba(20, 30, 50, 0.06);
+        }
+
+        .fg-eyebrow {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: #64748b;
+            margin-bottom: 7px;
+        }
+
+        .fg-result-title {
+            margin: 0 0 8px;
+            font-size: 28px;
+            line-height: 1.15;
+        }
+
+        .fg-result-subtitle {
+            margin: 0;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .fg-risk-ring {
+            min-width: 150px;
+            min-height: 150px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 12px solid #e8edf3;
+            background: #f8fafc;
+        }
+
+        .fg-risk-ring .value {
+            font-size: 32px;
+            font-weight: 800;
+        }
+
+        .fg-risk-ring .label {
+            font-size: 11px;
+            color: #64748b;
+            text-align: center;
+            max-width: 100px;
+        }
+
+        .fg-risk-ring.high { border-color: #ef4444; }
+        .fg-risk-ring.medium { border-color: #f59e0b; }
+        .fg-risk-ring.low { border-color: #22c55e; }
+
+        .fg-status {
+            display: inline-flex;
+            margin-top: 12px;
+            padding: 7px 12px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .fg-status.high {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .fg-status.medium {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .fg-status.low {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .fg-section {
+            margin-top: 18px;
+            padding: 20px;
+            border: 1px solid #e3e8ef;
+            border-radius: 16px;
+            background: #fff;
+        }
+
+        .fg-section h3 {
+            margin: 0 0 15px;
+            font-size: 17px;
+        }
+
+        .fg-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+        }
+
+        .fg-card {
+            padding: 15px;
+            border: 1px solid #e7ebf0;
+            border-radius: 12px;
+            background: #f8fafc;
+        }
+
+        .fg-card .key {
+            display: block;
+            font-size: 11px;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            margin-bottom: 6px;
+        }
+
+        .fg-card .value {
+            display: block;
+            font-size: 16px;
+            font-weight: 700;
+            color: #172033;
+            word-break: break-word;
+        }
+
+        .fg-model-card {
+            border-left: 4px solid #2864d7;
+        }
+
+        .fg-json {
+            margin: 0;
+            padding: 14px;
+            border-radius: 10px;
+            background: #111827;
+            color: #e5e7eb;
+            overflow-x: auto;
+            font-size: 12px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .fg-object {
+            margin-top: 10px;
+            padding: 12px;
+            border: 1px dashed #d6dce5;
+            border-radius: 10px;
+            background: #fbfcfe;
+        }
+
+        .fg-object-title {
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .fg-empty {
+            padding: 18px;
+            text-align: center;
+            color: #64748b;
+            border: 1px dashed #cbd5e1;
+            border-radius: 12px;
+        }
+
+        .fg-loading {
+            padding: 20px;
+            text-align: center;
+            color: #64748b;
+        }
+
+        .fg-detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        @media (max-width: 700px) {
+            .fg-result-hero {
+                grid-template-columns: 1fr;
+            }
+
+            .fg-risk-ring {
+                margin: auto;
+            }
+        }
+
+/* =========================================================
+   FINAL MODEL 2 + SHAP MODAL OVERRIDES
+   ========================================================= */
+#detailModal { z-index: 9999; }
+
+#detailModal .detail-box {
+    width: min(1100px, 94vw);
+    max-height: 92vh;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    padding: 28px;
+    box-sizing: border-box;
+    -webkit-overflow-scrolling: touch;
+}
+
+#detailModal .detail-box::-webkit-scrollbar { width: 10px; }
+#detailModal .detail-box::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 10px;
+}
+
+.fg-section-title-row {
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:14px;
+    margin-bottom:15px;
+}
+.fg-section-title-row h3 { margin:2px 0 0; }
+
+.fg-badge {
+    flex:0 0 auto;
+    padding:6px 10px;
+    border-radius:999px;
+    background:#eef2ff;
+    color:#3730a3;
+    font-size:10px;
+    font-weight:800;
+}
+
+.fg-catboost { border-left:5px solid #2563eb; }
+.fg-model2 { border-left:5px solid #7c3aed; }
+.fg-xai { border-left:5px solid #059669; }
+
+.fg-risk-summary {
+    display:grid;
+    grid-template-columns:240px 1fr;
+    gap:16px;
+    margin-bottom:18px;
+}
+
+.fg-analytical-score {
+    padding:18px;
+    border-radius:14px;
+    background:#f5f3ff;
+}
+.fg-analytical-score .key {
+    display:block;
+    color:#64748b;
+    font-size:11px;
+    text-transform:uppercase;
+    font-weight:700;
+}
+.fg-analytical-score strong {
+    display:block;
+    font-size:34px;
+    margin:5px 0 8px;
+}
+.fg-mini-status {
+    display:inline-block;
+    padding:5px 9px;
+    border-radius:999px;
+    font-size:11px;
+    font-weight:800;
+}
+.fg-mini-status.high { background:#fee2e2; color:#b91c1c; }
+.fg-mini-status.medium { background:#fef3c7; color:#92400e; }
+.fg-mini-status.low { background:#dcfce7; color:#166534; }
+
+.fg-analytical-message {
+    display:flex;
+    align-items:center;
+    padding:18px;
+    border-radius:14px;
+    background:#f8fafc;
+    color:#475569;
+}
+
+.fg-subheading { margin:8px 0 12px; }
+
+.fg-explanation-line {
+    margin-top:15px;
+    padding:13px 15px;
+    border-radius:10px;
+    background:#eff6ff;
+    color:#334155;
+    font-size:13px;
+}
+
+.fg-xai-description { color:#64748b; }
+
+.fg-shap-list {
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+}
+.fg-shap-row {
+    display:grid;
+    grid-template-columns:minmax(180px,1fr) minmax(120px,1.4fr) 70px;
+    gap:12px;
+    align-items:center;
+    padding:12px;
+    border:1px solid #e5e7eb;
+    border-radius:10px;
+    background:#fafafa;
+}
+.fg-shap-feature strong,
+.fg-shap-feature span { display:block; }
+.fg-shap-feature span {
+    margin-top:3px;
+    font-size:11px;
+    color:#64748b;
+}
+.fg-shap-row.increase .fg-shap-feature span { color:#b91c1c; }
+.fg-shap-row.decrease .fg-shap-feature span { color:#047857; }
+
+.fg-shap-bar {
+    height:9px;
+    border-radius:999px;
+    background:#e5e7eb;
+    overflow:hidden;
+}
+.fg-shap-fill {
+    height:100%;
+    border-radius:999px;
+    background:#64748b;
+}
+.fg-shap-row.increase .fg-shap-fill { background:#ef4444; }
+.fg-shap-row.decrease .fg-shap-fill { background:#10b981; }
+
+.fg-shap-value { text-align:right; }
+
+.fg-warning {
+    margin:15px 0;
+    padding:12px 14px;
+    border-radius:10px;
+    background:#fff7ed;
+    color:#9a3412;
+    border:1px solid #fed7aa;
+}
+
+@media (max-width:750px) {
+    #detailModal .detail-box {
+        width:96vw;
+        max-height:94vh;
+        padding:16px;
+    }
+    .fg-risk-summary { grid-template-columns:1fr; }
+    .fg-shap-row { grid-template-columns:1fr; }
+    .fg-shap-value { text-align:left; }
+}
+
+</style>
 </head>
 
-
 <body>
-
-
 <div class="app">
 
-
-    <!-- ================================================= -->
-    <!-- SIDEBAR -->
-    <!-- ================================================= -->
-
+    <!-- =========================================================
+         SIDEBAR
+         ========================================================= -->
     <aside class="sidebar">
-
         <div class="brand">
-
-            <div class="brand-icon">
-                ✈
-            </div>
-
+            <div class="brand-icon">✈</div>
             <div>
-
                 <h1>FlightGuard</h1>
-
-                <span>
-                    AI Intelligence
-                </span>
-
+                <span>AI Intelligence</span>
             </div>
-
         </div>
-
 
         <nav>
-
-            <button
-                class="nav-item active"
-                onclick="showDashboard()"
-            >
-
-                <span>◉</span>
-
-                Dashboard
-
+            <button class="nav-item active" onclick="showDashboard()">
+                <span>◉</span> Dashboard
             </button>
 
-
-            <button
-                class="nav-item"
-                onclick="openUpload()"
-            >
-
-                <span>＋</span>
-
-                Import Flights
-
+            <button class="nav-item" onclick="openUpload()">
+                <span>＋</span> Import Flights
             </button>
 
-
-            <button
-                class="nav-item"
-                onclick="showSingleFlight()"
-            >
-
-                <span>✈</span>
-
-                Check Flight
-
+            <button class="nav-item" onclick="showSingleFlight()">
+                <span>✈</span> Check Flight
             </button>
-
         </nav>
 
-
         <div class="sidebar-bottom">
-
             <div class="model-status">
-
                 <span class="online-dot"></span>
-
                 <div>
-
-                    <strong>
-                        Model Online
-                    </strong>
-
-                    <small>
-                        CatBoost • AUC 61.14%
-                    </small>
-
+                    <strong>Model Online</strong>
+                    <small>FlightGuard AI</small>
                 </div>
-
             </div>
-
         </div>
-
     </aside>
 
-
-    <!-- ================================================= -->
-    <!-- MAIN -->
-    <!-- ================================================= -->
-
+    <!-- =========================================================
+         MAIN
+         ========================================================= -->
     <main class="content">
 
-
-        <!-- HEADER -->
-
         <header class="topbar">
-
             <div>
-
-                <div class="breadcrumb">
-                    Flight Intelligence
-                </div>
-
-                <h2>
-                    Flight Dashboard
-                </h2>
-
+                <div class="breadcrumb">Flight Intelligence</div>
+                <h2>Flight Dashboard</h2>
             </div>
 
-
             <div class="top-actions">
-
-                <button
-                    class="secondary-btn"
-                    onclick="showSingleFlight()"
-                >
+                <button class="secondary-btn" onclick="showSingleFlight()">
                     + Add Flight
                 </button>
 
-
-                <button
-                    class="primary-btn"
-                    onclick="openUpload()"
-                >
+                <button class="primary-btn" onclick="openUpload()">
                     ↑ Upload CSV
                 </button>
-
             </div>
-
         </header>
 
-
-        <!-- ================================================= -->
-        <!-- DASHBOARD -->
-        <!-- ================================================= -->
-
+        <!-- =====================================================
+             DASHBOARD
+             ===================================================== -->
         <section id="dashboardSection">
 
-
-            <!-- SUMMARY -->
-
             <div class="stats-grid">
-
-
                 <div class="stat-card">
-
-                    <div class="stat-icon blue">
-                        ✈
-                    </div>
-
+                    <div class="stat-icon blue">✈</div>
                     <div>
-
-                        <span>
-                            Total Flights
-                        </span>
-
-                        <strong id="totalFlights">
-                            0
-                        </strong>
-
+                        <span>Total Flights</span>
+                        <strong id="totalFlights">0</strong>
                     </div>
-
                 </div>
 
-
                 <div class="stat-card">
-
-                    <div class="stat-icon red">
-                        !
-                    </div>
-
+                    <div class="stat-icon red">!</div>
                     <div>
-
-                        <span>
-                            Predicted Delays
-                        </span>
-
-                        <strong id="delayedFlights">
-                            0
-                        </strong>
-
+                        <span>Predicted Delays</span>
+                        <strong id="delayedFlights">0</strong>
                     </div>
-
                 </div>
 
-
                 <div class="stat-card">
-
-                    <div class="stat-icon orange">
-                        ⚠
-                    </div>
-
+                    <div class="stat-icon orange">⚠</div>
                     <div>
-
-                        <span>
-                            At Risk
-                        </span>
-
-                        <strong id="riskFlights">
-                            0
-                        </strong>
-
+                        <span>At Risk</span>
+                        <strong id="riskFlights">0</strong>
                     </div>
-
                 </div>
 
-
                 <div class="stat-card">
-
-                    <div class="stat-icon green">
-                        ✓
-                    </div>
-
+                    <div class="stat-icon green">✓</div>
                     <div>
-
-                        <span>
-                            On Time
-                        </span>
-
-                        <strong id="onTimeFlights">
-                            0
-                        </strong>
-
+                        <span>On Time</span>
+                        <strong id="onTimeFlights">0</strong>
                     </div>
-
                 </div>
-
-
             </div>
 
-
-            <!-- SEARCH -->
-
             <div class="toolbar">
-
                 <div class="search">
-
-                    <span>
-                        🔍
-                    </span>
-
+                    <span>🔍</span>
                     <input
                         type="text"
                         id="searchInput"
                         placeholder="Search flight, airline, airport or route..."
                         oninput="filterFlights()"
                     >
-
                 </div>
 
-
-                <select
-                    id="filterRisk"
-                    onchange="filterFlights()"
-                >
-
-                    <option value="all">
-                        All Flights
-                    </option>
-
-                    <option value="Delayed">
-                        Delayed
-                    </option>
-
-                    <option value="On Time">
-                        On Time
-                    </option>
-
-                    <option value="High">
-                        High Risk
-                    </option>
-
-                    <option value="Medium">
-                        Medium Risk
-                    </option>
-
-                    <option value="Low">
-                        Low Risk
-                    </option>
-
+                <select id="filterRisk" onchange="filterFlights()">
+                    <option value="all">All Flights</option>
+                    <option value="Delayed">Delayed</option>
+                    <option value="On Time">On Time</option>
+                    <option value="High">High Risk</option>
+                    <option value="Medium">Medium Risk</option>
+                    <option value="Low">Low Risk</option>
                 </select>
-
             </div>
 
-
-            <!-- FLIGHT TABLE -->
-
             <div class="flight-panel">
-
-
                 <div class="panel-header">
-
                     <div>
-
-                        <h3>
-                            Flight Operations
-                        </h3>
-
+                        <h3>Flight Operations</h3>
                         <span id="flightCountText">
                             Upload flight data to begin
                         </span>
-
                     </div>
-
 
                     <span class="live-label">
-
                         <span class="online-dot"></span>
-
                         AI Analysis
-
                     </span>
-
                 </div>
 
-
-                <div
-                    id="emptyState"
-                    class="empty-state"
-                >
-
-                    <div class="empty-icon">
-                        ✈
-                    </div>
-
-                    <h3>
-                        No flights loaded
-                    </h3>
-
+                <div id="emptyState" class="empty-state">
+                    <div class="empty-icon">✈</div>
+                    <h3>No flights loaded</h3>
                     <p>
-                        Upload a CSV containing your flight
-                        schedule or add a single flight.
+                        Upload a CSV containing your flight schedule or add a
+                        single flight.
                     </p>
 
                     <div class="empty-actions">
-
-                        <button
-                            class="primary-btn"
-                            onclick="openUpload()"
-                        >
+                        <button class="primary-btn" onclick="openUpload()">
                             Upload Flight CSV
                         </button>
 
-                        <button
-                            class="secondary-btn"
-                            onclick="showSingleFlight()"
-                        >
+                        <button class="secondary-btn" onclick="showSingleFlight()">
                             Add Single Flight
                         </button>
-
                     </div>
-
                 </div>
 
-
-                <div
-                    id="flightTable"
-                    class="flight-list hidden"
-                ></div>
-
-
+                <div id="flightTable" class="flight-list hidden"></div>
             </div>
-
-
         </section>
 
-
-        <!-- ================================================= -->
-        <!-- SINGLE FLIGHT -->
-        <!-- ================================================= -->
-
-        <section
-            id="singleSection"
-            class="hidden"
-        >
+        <!-- =====================================================
+             SINGLE FLIGHT
+             ===================================================== -->
+        <section id="singleSection" class="hidden">
 
             <div class="back-button">
-
-                <button
-                    onclick="showDashboard()"
-                >
-                    ← Back to Dashboard
-                </button>
-
+                <button onclick="showDashboard()">← Back to Dashboard</button>
             </div>
-
 
             <div class="single-card">
 
                 <div class="section-title">
-
                     <div>
-
-                        <span>
-                            Flight Prediction
-                        </span>
-
-                        <h2>
-                            Check Flight Delay Risk
-                        </h2>
-
+                        <span>Flight Prediction</span>
+                        <h2>Check Flight Delay Risk</h2>
                     </div>
-
                 </div>
 
-
                 <form id="singleForm">
-
-
                     <div class="form-grid">
 
-
                         <div class="input-group">
-
-                            <label>
-                                Airline
-                            </label>
-
-                            <input
-                                id="s_airline"
-                                placeholder="AA"
-                                required
-                            >
-
+                            <label>Airline</label>
+                            <input id="s_airline" placeholder="AA" required>
                         </div>
 
-
                         <div class="input-group">
-
-                            <label>
-                                Flight Number
-                            </label>
-
-                            <input
-                                id="s_flight"
-                                type="number"
-                                placeholder="2336"
-                                required
-                            >
-
+                            <label>Flight Number</label>
+                            <input id="s_flight" type="number" placeholder="2336" required>
                         </div>
 
-
                         <div class="input-group">
-
-                            <label>
-                                Origin
-                            </label>
-
-                            <input
-                                id="s_origin"
-                                placeholder="LAX"
-                                maxlength="3"
-                                required
-                            >
-
+                            <label>Origin</label>
+                            <input id="s_origin" placeholder="LAX" maxlength="3" required>
                         </div>
 
-
                         <div class="input-group">
-
-                            <label>
-                                Destination
-                            </label>
-
-                            <input
-                                id="s_destination"
-                                placeholder="PBI"
-                                maxlength="3"
-                                required
-                            >
-
+                            <label>Destination</label>
+                            <input id="s_destination" placeholder="PBI" maxlength="3" required>
                         </div>
 
-
                         <div class="input-group">
-
-                            <label>
-                                Year
-                            </label>
-
-                            <input
-                                id="s_year"
-                                type="number"
-                                value="2015"
-                                required
-                            >
-
+                            <label>Year</label>
+                            <input id="s_year" type="number" value="2015" required>
                         </div>
 
-
                         <div class="input-group">
-
-                            <label>
-                                Month
-                            </label>
-
-                            <input
-                                id="s_month"
-                                type="number"
-                                value="12"
-                                min="1"
-                                max="12"
-                                required
-                            >
-
+                            <label>Month</label>
+                            <input id="s_month" type="number" value="12" min="1" max="12" required>
                         </div>
 
-
                         <div class="input-group">
-
-                            <label>
-                                Day
-                            </label>
-
-                            <input
-                                id="s_day"
-                                type="number"
-                                value="15"
-                                min="1"
-                                max="31"
-                                required
-                            >
-
+                            <label>Day</label>
+                            <input id="s_day" type="number" value="15" min="1" max="31" required>
                         </div>
 
-
                         <div class="input-group">
-
-                            <label>
-                                Day of Week
-                            </label>
-
+                            <label>Day of Week</label>
                             <select id="s_dow">
-
-                                <option value="1">
-                                    Monday
-                                </option>
-
-                                <option value="2" selected>
-                                    Tuesday
-                                </option>
-
-                                <option value="3">
-                                    Wednesday
-                                </option>
-
-                                <option value="4">
-                                    Thursday
-                                </option>
-
-                                <option value="5">
-                                    Friday
-                                </option>
-
-                                <option value="6">
-                                    Saturday
-                                </option>
-
-                                <option value="7">
-                                    Sunday
-                                </option>
-
+                                <option value="1">Monday</option>
+                                <option value="2" selected>Tuesday</option>
+                                <option value="3">Wednesday</option>
+                                <option value="4">Thursday</option>
+                                <option value="5">Friday</option>
+                                <option value="6">Saturday</option>
+                                <option value="7">Sunday</option>
                             </select>
-
                         </div>
-
 
                         <div class="input-group">
-
-                            <label>
-                                Departure
-                            </label>
-
-                            <input
-                                id="s_departure"
-                                type="time"
-                                value="18:30"
-                                required
-                            >
-
+                            <label>Departure</label>
+                            <input id="s_departure" type="time" value="18:30" required>
                         </div>
-
 
                         <div class="input-group">
-
-                            <label>
-                                Arrival
-                            </label>
-
-                            <input
-                                id="s_arrival"
-                                type="time"
-                                value="23:10"
-                                required
-                            >
-
+                            <label>Arrival</label>
+                            <input id="s_arrival" type="time" value="23:10" required>
                         </div>
-
 
                         <div class="input-group">
-
-                            <label>
-                                Scheduled Time
-                            </label>
-
-                            <input
-                                id="s_scheduled"
-                                type="number"
-                                value="280"
-                                required
-                            >
-
+                            <label>Scheduled Time</label>
+                            <input id="s_scheduled" type="number" value="280" required>
                         </div>
-
 
                         <div class="input-group">
-
-                            <label>
-                                Distance
-                            </label>
-
-                            <input
-                                id="s_distance"
-                                type="number"
-                                value="2330"
-                                required
-                            >
-
+                            <label>Distance</label>
+                            <input id="s_distance" type="number" value="2330" required>
                         </div>
-
 
                     </div>
 
-
-                    <button
-                        class="predict-btn"
-                        type="submit"
-                        id="singleButton"
-                    >
-
+                    <button class="predict-btn" type="submit" id="singleButton">
                         Analyze Flight
-
                     </button>
-
-
                 </form>
 
-
-                <div
-                    id="singleResult"
-                    class="single-result hidden"
-                ></div>
-
+                <div id="singleResult" class="single-result hidden"></div>
 
             </div>
-
         </section>
 
-
     </main>
-
-
 </div>
 
-
-<!-- ===================================================== -->
-<!-- UPLOAD MODAL -->
-<!-- ===================================================== -->
-
-<div
-    id="uploadModal"
-    class="modal hidden"
->
-
+<!-- =========================================================
+     UPLOAD MODAL
+     ========================================================= -->
+<div id="uploadModal" class="modal hidden">
     <div class="modal-box">
 
-
         <div class="modal-header">
-
             <div>
-
-                <span>
-                    Import Data
-                </span>
-
-                <h2>
-                    Upload Flight Schedule
-                </h2>
-
+                <span>Import Data</span>
+                <h2>Upload Flight Schedule</h2>
             </div>
 
-
-            <button
-                class="close-btn"
-                onclick="closeUpload()"
-            >
-                ×
-            </button>
-
+            <button class="close-btn" onclick="closeUpload()">×</button>
         </div>
 
-
-        <div
-            id="dropZone"
-            class="drop-zone"
-        >
-
-            <div class="upload-icon">
-                ↑
-            </div>
-
-            <h3>
-                Drop your CSV here
-            </h3>
-
-            <p>
-                or select a file from your computer
-            </p>
-
+        <div id="dropZone" class="drop-zone">
+            <div class="upload-icon">↑</div>
+            <h3>Drop your CSV here</h3>
+            <p>or select a file from your computer</p>
 
             <label class="file-button">
-
                 Choose CSV File
-
                 <input
                     type="file"
                     id="csvFile"
                     accept=".csv"
                     onchange="fileSelected()"
                 >
-
             </label>
 
-
-            <div
-                id="selectedFile"
-                class="selected-file hidden"
-            ></div>
-
+            <div id="selectedFile" class="selected-file hidden"></div>
         </div>
-
 
         <div class="csv-info">
-
-            <strong>
-                Required columns
-            </strong>
-
+            <strong>Required columns</strong>
             <p>
-                YEAR, MONTH, DAY, DAY_OF_WEEK, AIRLINE,
-                FLIGHT_NUMBER, ORIGIN_AIRPORT,
-                DESTINATION_AIRPORT, SCHEDULED_DEPARTURE,
+                YEAR, MONTH, DAY, DAY_OF_WEEK, AIRLINE, FLIGHT_NUMBER,
+                ORIGIN_AIRPORT, DESTINATION_AIRPORT, SCHEDULED_DEPARTURE,
                 SCHEDULED_TIME, DISTANCE, SCHEDULED_ARRIVAL
             </p>
-
         </div>
 
-
-        <button
-            id="uploadButton"
-            class="primary-btn upload-submit"
-            onclick="uploadCSV()"
-        >
-
+        <button id="uploadButton"
+                class="primary-btn upload-submit"
+                onclick="uploadCSV()">
             Analyze Flights
-
         </button>
 
-
-        <div
-            id="uploadError"
-            class="upload-error hidden"
-        ></div>
-
-
+        <div id="uploadError" class="upload-error hidden"></div>
     </div>
-
 </div>
 
-
-<!-- ===================================================== -->
-<!-- DETAIL MODAL -->
-<!-- ===================================================== -->
-
-<div
-    id="detailModal"
-    class="modal hidden"
->
-
+<!-- =========================================================
+     DETAIL MODAL
+     ========================================================= -->
+<div id="detailModal" class="modal hidden">
     <div class="detail-box">
 
-        <button
-            class="close-btn"
-            onclick="closeDetail()"
-        >
-            ×
-        </button>
-
+        <button class="close-btn" onclick="closeDetail()">×</button>
 
         <div id="detailContent"></div>
 
     </div>
-
 </div>
 
-
-<script
-    src="{{ url_for('static', filename='js/app.js') }}"
-></script>
-
-
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
-
 </html>
+
