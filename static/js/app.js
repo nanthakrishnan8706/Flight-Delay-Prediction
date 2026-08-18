@@ -346,6 +346,7 @@ function renderDetailedAnalysis(result, fallbackFlight = {}, errorMessage = "") 
             ${renderModel1(result)}
             ${renderModel2(result)}
             ${renderExplainableAI(result)}
+            ${renderOperationalRecommendations(result)}
         </div>
     `;
 
@@ -371,6 +372,89 @@ function renderModel1(result) {
             <div class="fg-explanation-line">
                 <strong>Model 1:</strong> CatBoost estimates the probability of a 15+ minute flight delay.
             </div>
+        </div>
+    `;
+}
+function renderOperationalRecommendations(result) {
+
+    const data =
+        result.operational_recommendations || {};
+
+    const recommendations = Array.isArray(data.recommendations)
+        ? data.recommendations
+        : [];
+
+    if (!recommendations.length) {
+        return `
+            <div class="fg-section fg-recommendations">
+                <div class="fg-section-title-row">
+                    <div>
+                        <span class="fg-eyebrow">
+                            OPERATIONAL INTELLIGENCE
+                        </span>
+
+                        <h3>
+                            AI Operational Recommendations
+                        </h3>
+                    </div>
+
+                    <span class="fg-badge">
+                        ACTIONABLE
+                    </span>
+                </div>
+
+                <p>
+                    No specific operational intervention is
+                    currently recommended.
+                </p>
+            </div>
+        `;
+    }
+
+    return `
+        <div class="fg-section fg-recommendations">
+
+            <div class="fg-section-title-row">
+
+                <div>
+
+                    <span class="fg-eyebrow">
+                        OPERATIONAL INTELLIGENCE
+                    </span>
+
+                    <h3>
+                        AI Operational Recommendations
+                    </h3>
+
+                </div>
+
+                <span class="fg-badge">
+                    ${escapeHtml(
+                        data.priority || "NORMAL"
+                    )}
+                </span>
+
+            </div>
+
+
+            <div class="fg-recommendation-summary">
+
+                <strong>
+                    ${escapeHtml(
+                        data.summary || ""
+                    )}
+                </strong>
+
+            </div>
+
+
+            ${recommendations.map((item, index) => `
+                <div class="recommendation-item">
+                    <span class="recommendation-number">${index + 1}.</span>
+                    <span class="recommendation-text">${escapeHtml(item)}</span>
+                </div>
+            `).join("")}
+
         </div>
     `;
 }

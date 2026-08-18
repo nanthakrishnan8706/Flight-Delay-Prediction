@@ -1381,6 +1381,339 @@ def health():
 # ============================================================
 # SINGLE FLIGHT PREDICTION
 # ============================================================
+# ============================================================
+# AI OPERATIONAL RECOMMENDATION ENGINE
+# ============================================================
+
+def generate_operational_recommendations(
+    model1,
+    model2,
+    shap_data
+):
+    """
+    Converts prediction + historical analytics + SHAP
+    into actionable airline operational recommendations.
+    """
+
+    recommendations = []
+    priority = "NORMAL"
+
+    # --------------------------------------------------------
+    # MODEL 1: ML DELAY PROBABILITY
+    # --------------------------------------------------------
+
+    probability = model1.get(
+        "delay_probability",
+        0
+    )
+
+    try:
+        probability = float(probability)
+    except:
+        probability = 0
+
+    # --------------------------------------------------------
+    # MODEL 2: HISTORICAL RISK
+    # --------------------------------------------------------
+
+    analytical_risk = model2.get(
+        "analytical_risk",
+        {}
+    )
+
+    risk_level = analytical_risk.get(
+        "level",
+        "Unknown"
+    )
+
+    risk_score = analytical_risk.get(
+        "score",
+        0
+    )
+
+    try:
+        risk_score = float(risk_score)
+    except:
+        risk_score = 0
+
+    analytics = model2.get(
+        "analytics",
+        {}
+    )
+
+    # --------------------------------------------------------
+    # HIGH ML PROBABILITY
+    # --------------------------------------------------------
+
+    if probability >= 60:
+
+        priority = "HIGH"
+
+        recommendations.append(
+            "Increase operational monitoring for this flight."
+        )
+
+        recommendations.append(
+            "Verify aircraft readiness and turnaround status "
+            "before scheduled departure."
+        )
+
+        recommendations.append(
+            "Prepare passenger communication procedures "
+            "in case the delay probability increases."
+        )
+
+    elif probability >= 40:
+
+        priority = "MEDIUM"
+
+        recommendations.append(
+            "Monitor the flight closely before departure."
+        )
+
+        recommendations.append(
+            "Verify aircraft turnaround and ground handling "
+            "status."
+        )
+
+    else:
+
+        recommendations.append(
+            "Continue normal operational monitoring."
+        )
+
+    # --------------------------------------------------------
+    # HISTORICAL ROUTE RISK
+    # --------------------------------------------------------
+
+    route = analytics.get(
+        "route",
+        {}
+    )
+
+    route_rate = route.get(
+        "delay_rate",
+        0
+    )
+
+    try:
+        route_rate = float(route_rate)
+    except:
+        route_rate = 0
+
+    if route_rate >= 40:
+
+        priority = "HIGH"
+
+        recommendations.append(
+            "The selected route has historically high delay "
+            "rates. Closely monitor operational conditions "
+            "on this route."
+        )
+
+    elif route_rate >= 25:
+
+        if priority == "NORMAL":
+            priority = "MEDIUM"
+
+        recommendations.append(
+            "The selected route shows elevated historical "
+            "delay risk. Increase route-level monitoring."
+        )
+
+    # --------------------------------------------------------
+    # ORIGIN AIRPORT RISK
+    # --------------------------------------------------------
+
+    origin = analytics.get(
+        "origin_airport",
+        {}
+    )
+
+    origin_rate = origin.get(
+        "delay_rate",
+        0
+    )
+
+    try:
+        origin_rate = float(origin_rate)
+    except:
+        origin_rate = 0
+
+    if origin_rate >= 30:
+
+        priority = "HIGH"
+
+        recommendations.append(
+            "Origin airport has elevated historical delay "
+            "rates. Coordinate closely with ground operations."
+        )
+
+    # --------------------------------------------------------
+    # DESTINATION AIRPORT RISK
+    # --------------------------------------------------------
+
+    destination = analytics.get(
+        "destination_airport",
+        {}
+    )
+
+    destination_rate = destination.get(
+        "delay_rate",
+        0
+    )
+
+    try:
+        destination_rate = float(destination_rate)
+    except:
+        destination_rate = 0
+
+    if destination_rate >= 30:
+
+        recommendations.append(
+            "Destination airport shows elevated historical "
+            "delay risk. Monitor downstream operational "
+            "conditions."
+        )
+
+    # --------------------------------------------------------
+    # DEPARTURE HOUR RISK
+    # --------------------------------------------------------
+
+    departure_hour = analytics.get(
+        "departure_hour",
+        {}
+    )
+
+    hour_rate = departure_hour.get(
+        "delay_rate",
+        0
+    )
+
+    try:
+        hour_rate = float(hour_rate)
+    except:
+        hour_rate = 0
+
+    if hour_rate >= 30:
+
+        if priority == "NORMAL":
+            priority = "MEDIUM"
+
+        recommendations.append(
+            "Departure time falls within a historically "
+            "high-delay period. Prioritize turnaround "
+            "activities before departure."
+        )
+
+    # --------------------------------------------------------
+    # SHAP-BASED RECOMMENDATIONS
+    # --------------------------------------------------------
+
+    explanation = (
+        shap_data.get("explanation", {})
+        if isinstance(shap_data, dict)
+        else {}
+    )
+
+    top_features = explanation.get(
+        "top_features",
+        []
+    )
+
+    for feature in top_features[:5]:
+
+        feature_name = str(
+            feature.get("feature", "")
+        ).upper()
+
+        direction = str(
+            feature.get("direction", "")
+        ).lower()
+
+        # Only use features that INCREASE risk
+        if "increase" not in direction:
+            continue
+
+        if feature_name == "DEPARTURE_HOUR":
+
+            recommendations.append(
+                "SHAP indicates departure timing is "
+                "contributing to increased delay risk. "
+                "Prioritize pre-departure turnaround activities."
+            )
+
+        elif feature_name == "AIRLINE":
+
+            recommendations.append(
+                "SHAP indicates airline-specific operational "
+                "patterns are contributing to the prediction. "
+                "Review airline operational performance."
+            )
+
+        elif feature_name == "ORIGIN_AIRPORT":
+
+            recommendations.append(
+                "SHAP identifies the origin airport as a "
+                "risk contributor. Increase ground-operation "
+                "monitoring."
+            )
+
+        elif feature_name == "DESTINATION_AIRPORT":
+
+            recommendations.append(
+                "SHAP identifies the destination airport as "
+                "a risk contributor. Monitor downstream "
+                "airport conditions."
+            )
+
+        elif feature_name == "ROUTE":
+
+            recommendations.append(
+                "SHAP identifies the route as a risk "
+                "contributor. Closely monitor route-specific "
+                "operational conditions."
+            )
+
+    # --------------------------------------------------------
+    # REMOVE DUPLICATES
+    # --------------------------------------------------------
+
+    recommendations = list(
+        dict.fromkeys(recommendations)
+    )
+
+    # --------------------------------------------------------
+    # FINAL MESSAGE
+    # --------------------------------------------------------
+
+    if probability >= 60 and risk_score >= 25:
+
+        summary = (
+            "High-priority operational attention is "
+            "recommended because both ML prediction and "
+            "historical analytics indicate elevated delay risk."
+        )
+
+    elif probability >= 40 or risk_score >= 20:
+
+        summary = (
+            "Moderate operational attention is recommended "
+            "because one or more risk indicators are elevated."
+        )
+
+    else:
+
+        summary = (
+            "Current indicators do not suggest significant "
+            "operational intervention is required."
+        )
+
+    return {
+        "priority": priority,
+        "summary": summary,
+        "recommendations": recommendations
+    }
 
 @app.route(
     "/api/predict",
@@ -1440,48 +1773,72 @@ def predict():
             model_df
         )
 
-
         result = results[0]
 
-
         # ----------------------------------------------------
-        # MODEL 2 — ANALYTICS
+        # MODEL 2 — HISTORICAL ANALYTICS
         # ----------------------------------------------------
 
         analytics = get_analytics(
-
-            airline=
-                result["airline"],
-
-            origin=
-                result["origin"],
-
-            destination=
-                result["destination"],
-
-            departure_hour=
-                result["departure_hour"],
-
-            month=
-                result["month"]
-
+            airline=result["airline"],
+            origin=result["origin"],
+            destination=result["destination"],
+            departure_hour=result["departure_hour"],
+            month=result["month"]
         )
 
-
-        analytical_risk = (
-            calculate_analytical_risk(
-                analytics
-            )
+        analytical_risk = calculate_analytical_risk(
+            analytics
         )
-
 
         # ----------------------------------------------------
         # SHAP EXPLANATION
         # ----------------------------------------------------
 
-        shap_explanation = (
-            generate_shap_explanation(
-                model_df
+        shap_explanation = generate_shap_explanation(
+            model_df
+        )
+
+        # ----------------------------------------------------
+        # BUILD THE THREE RESULTS FIRST
+        # ----------------------------------------------------
+        # The old version called the recommendation engine here
+        # using result["model_1"], result["model_2"] and
+        # result["explainable_ai"]. Those keys do not exist inside
+        # result because generate_predictions() only returns the
+        # flight-level prediction fields. That caused the frontend
+        # error: Detailed analysis request failed: 'model_1'.
+
+        model1_result = {
+            "name": "CatBoost",
+            "prediction": result["prediction"],
+            "prediction_label": result["prediction_label"],
+            "delay_probability": result["delay_probability"],
+            "risk_level": result["risk_level"],
+            "threshold": result["threshold"],
+            "roc_auc": MODEL_AUC
+        }
+
+        model2_result = {
+            "name": "Historical Analytical Risk Engine",
+            "analytical_risk": analytical_risk,
+            "analytics": analytics
+        }
+
+        shap_result = {
+            "method": "SHAP",
+            "explanation": shap_explanation
+        }
+
+        # ----------------------------------------------------
+        # NEW FEATURE — AI OPERATIONAL RECOMMENDATIONS
+        # ----------------------------------------------------
+
+        operational_recommendations = (
+            generate_operational_recommendations(
+                model1_result,
+                model2_result,
+                shap_result
             )
         )
 
@@ -1494,8 +1851,6 @@ def predict():
 
             "status":
                 "success",
-
-
             # ================================================
             # MODEL 1
             # ================================================
@@ -1557,6 +1912,8 @@ def predict():
                     shap_explanation
 
             },
+            "operational_recommendations":
+                operational_recommendations,
 
 
             # ================================================
