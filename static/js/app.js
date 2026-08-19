@@ -356,6 +356,23 @@ function renderDetailedAnalysis(result, fallbackFlight = {}, errorMessage = "") 
 
 function renderModel1(result) {
     const m = result.model_1 || {};
+
+    const prediction =
+        m.prediction_label ??
+        result.prediction_label;
+
+    const probability =
+        m.delay_probability ??
+        result.delay_probability;
+
+    const risk =
+        m.risk_level ??
+        result.risk_level;
+
+    const threshold =
+        m.threshold ??
+        result.threshold;
+
     return `
         <div class="fg-section fg-model-section fg-catboost">
             <div class="fg-section-title-row">
@@ -363,11 +380,11 @@ function renderModel1(result) {
                 <span class="fg-badge">MACHINE LEARNING</span>
             </div>
             <div class="fg-grid">
-                ${renderMetricCard("Prediction", m.prediction_label ?? result.prediction_label)}
-                ${renderMetricCard("Delay Probability", m.delay_probability ?? result.delay_probability)}
+                ${renderMetricCard("Prediction", prediction)}
+                ${renderMetricCard("Delay Probability", probability)}
                 ${renderMetricCard("ROC-AUC", m.roc_auc)}
-                ${renderMetricCard("Decision Threshold", m.threshold ?? result.threshold)}
-                ${renderMetricCard("Risk Level", m.risk_level ?? result.risk_level)}
+                ${renderMetricCard("Decision Threshold", threshold)}
+                ${renderMetricCard("Risk Level", risk)}
             </div>
             <div class="fg-explanation-line">
                 <strong>Model 1:</strong> CatBoost estimates the probability of a 15+ minute flight delay.
@@ -925,11 +942,29 @@ function displaySingleResult(result) {
     const flightDetails =
         result.flight_details || {};
 
+    // Model 1 is the authoritative ML result for the single-flight view.
+    // Some backend responses keep these values under result.model_1.
+    const model1 = result.model_1 || {};
+
+    const effectiveRisk =
+        model1.risk_level ??
+        result.risk_level ??
+        "Unknown";
+
+    const effectivePrediction =
+        model1.prediction_label ??
+        result.prediction_label ??
+        "Prediction Available";
+
+    const effectiveProbability =
+        model1.delay_probability ??
+        result.delay_probability;
+
     const riskClass =
-        getRiskClass(result.risk_level);
+        getRiskClass(effectiveRisk);
 
     const probability =
-        formatProbability(result.delay_probability);
+        formatProbability(effectiveProbability);
 
     const flightName =
         `${flightDetails.airline ?? result.airline ?? "Flight"}
@@ -975,11 +1010,8 @@ function displaySingleResult(result) {
                     </p>
 
                     <span class="fg-status ${riskClass}">
-                        ${escapeHtml(
-                            result.prediction_label ??
-                            result.risk_level ??
-                            "Prediction Available"
-                        )}
+                        ${escapeHtml(effectivePrediction)} ·
+                        ${escapeHtml(effectiveRisk)}
                     </span>
                 </div>
 
@@ -1009,14 +1041,19 @@ function displaySingleResult(result) {
    ========================================================= */
 
 function renderSingleKnownResults(result, flightDetails) {
+    const model1 = result.model_1 || {};
+
     const fields = {
         "Prediction":
+            model1.prediction_label ??
             result.prediction_label,
 
         "Risk Level":
+            model1.risk_level ??
             result.risk_level,
 
         "Delay Probability":
+            model1.delay_probability ??
             result.delay_probability,
 
         "Time of Day":
@@ -1078,44 +1115,21 @@ function renderSingleKnownResults(result, flightDetails) {
 
 function renderSingleModelResults(result) {
     /*
-     * These are displayed separately above.
-     * Everything else is treated as model/backend output.
+     * IMPORTANT:
+     * Do NOT render the complete backend JSON recursively here.
+     *
+     * The previous implementation treated model_1, model_2,
+     * explainable_ai and operational_recommendations as generic
+     * objects. That produced the deeply nested cards visible in
+     * the single-flight page.
+     *
+     * Render each AI component using its dedicated UI instead.
      */
-    const excluded = new Set([
-        "flight_details",
-        "airline",
-        "flight_number",
-        "origin",
-        "destination",
-        "prediction_label",
-        "risk_level",
-        "delay_probability",
-        "time_of_day",
-        "scheduled_departure",
-        "scheduled_arrival",
-        "scheduled_time",
-        "distance"
-    ]);
-
-    const entries = Object.entries(result)
-        .filter(([key]) => !excluded.has(key));
-
     return `
-        <div class="fg-section">
-            <h3>All Model Results & Backend Output</h3>
-
-            ${
-                entries.length
-                ? `<div class="fg-grid">
-                    ${entries.map(([key, value]) =>
-                        renderDynamicField(key, value)
-                    ).join("")}
-                   </div>`
-                : `<div class="fg-empty">
-                    No additional model fields were returned by the backend.
-                   </div>`
-            }
-        </div>
+        ${renderModel1(result)}
+        ${renderModel2(result)}
+        ${renderExplainableAI(result)}
+        ${renderOperationalRecommendations(result)}
     `;
 }
 
